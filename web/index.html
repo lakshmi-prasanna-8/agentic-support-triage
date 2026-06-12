@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triage Console — Agentic Support Routing</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #11161d;
+    --border: #232b36;
+    --text: #d6dde5;
+    --dim: #6b7785;
+    --accent: #5eead4;
+    --billing: #f5c451;
+    --technical: #c792ea;
+    --account: #7ee787;
+    --general: #79b8ff;
+    --mono: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .title {
+    font-family: var(--mono);
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .title span { color: var(--accent); }
+
+  .status {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .input-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+
+  .input-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  textarea {
+    width: 100%;
+    background: #060a0f;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 12px;
+    resize: vertical;
+    min-height: 70px;
+    line-height: 1.5;
+  }
+
+  textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .samples {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .sample-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sample-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  .submit-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 9px 22px;
+    background: var(--accent);
+    border: none;
+    border-radius: 4px;
+    color: #04201c;
+    cursor: pointer;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .submit-btn:hover { opacity: 0.85; }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    padding: 4px 0;
+  }
+
+  .stage {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--dim);
+    white-space: nowrap;
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+
+  .stage.active {
+    color: #04201c;
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(94, 234, 212, 0.4);
+  }
+
+  .stage.done {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .arrow { color: var(--border); font-family: var(--mono); flex-shrink: 0; }
+
+  .trace-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .trace-header {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .trace-row {
+    display: grid;
+    grid-template-columns: 130px 90px 1fr;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    align-items: baseline;
+    opacity: 0;
+    animation: fadeIn 0.4s ease forwards;
+  }
+  .trace-row:last-child { border-bottom: none; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .trace-agent { font-family: var(--mono); font-weight: 600; font-size: 12px; }
+  .trace-action {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .trace-detail { color: var(--text); line-height: 1.5; }
+
+  .agent-Router { color: var(--accent); }
+  .agent-Billing { color: var(--billing); }
+  .agent-Technical { color: var(--technical); }
+  .agent-Account { color: var(--account); }
+  .agent-General { color: var(--general); }
+  .agent-Summarizer { color: var(--dim); }
+
+  .resolution {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+
+  .resolution-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .resolution-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+  }
+
+  .category-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  .cat-BILLING { background: rgba(245, 196, 81, 0.15); color: var(--billing); }
+  .cat-TECHNICAL { background: rgba(199, 146, 234, 0.15); color: var(--technical); }
+  .cat-ACCOUNT { background: rgba(126, 231, 135, 0.15); color: var(--account); }
+  .cat-GENERAL { background: rgba(121, 184, 255, 0.15); color: var(--general); }
+
+  .resolution-text { line-height: 1.7; font-size: 14.5px; }
+
+  .summary-line {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 60px 20px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 40px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  footer {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 32px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title">Triage Console <span>// agentic routing</span></div>
+    <div class="status"><span class="dot"></span> LangGraph multi-agent system</div>
+  </header>
+
+  <div class="input-panel">
+    <label class="input-label">Incoming ticket</label>
+    <textarea id="ticketInput" placeholder="Describe the customer's issue...">I was charged twice for my subscription this month, can I get a refund?</textarea>
+    <div class="controls">
+      <div class="samples">
+        <button class="sample-btn" data-text="My password reset link isn't working and I can't log in.">Login issue</button>
+        <button class="sample-btn" data-text="I need to change the email address on my account.">Update email</button>
+        <button class="sample-btn" data-text="The app crashes every time I try to export a PDF report.">App crash</button>
+        <button class="sample-btn" data-text="Can you tell me more about your pricing plans?">Pricing question</button>
+      </div>
+      <button class="submit-btn" id="submitBtn">Submit ticket</button>
+    </div>
+  </div>
+
+  <div class="pipeline" id="pipeline">
+    <div class="stage" data-stage="router">Router</div>
+    <div class="arrow">&rarr;</div>
+    <div class="stage" data-stage="specialist">Specialist</div>
+    <div class="arrow">&rarr;</div>
+    <div class="stage" data-stage="summarizer">Summarizer</div>
+    <div class="arrow">&rarr;</div>
+    <div class="stage" data-stage="resolved">Resolved</div>
+  </div>
+
+  <div id="result">
+    <div class="empty-state">Submit a ticket to see the agent trace</div>
+  </div>
+
+  <footer>
+    API docs at <a href="/docs">/docs</a> &middot; Prometheus metrics at <a href="/api/v1/metrics">/api/v1/metrics</a>
+  </footer>
+</div>
+
+<script>
+const API_URL = '/api/v1/triage';
+
+const submitBtn = document.getElementById('submitBtn');
+const ticketInput = document.getElementById('ticketInput');
+const result = document.getElementById('result');
+const stages = document.querySelectorAll('.stage');
+
+document.querySelectorAll('.sample-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    ticketInput.value = btn.dataset.text;
+  });
+});
+
+function resetPipeline() {
+  stages.forEach(function(s) { s.classList.remove('active', 'done'); });
+}
+
+function setStage(name) {
+  let passed = true;
+  stages.forEach(function(s) {
+    if (s.dataset.stage === name) {
+      s.classList.add('active');
+      s.classList.remove('done');
+      passed = false;
+    } else if (passed) {
+      s.classList.add('done');
+      s.classList.remove('active');
+    } else {
+      s.classList.remove('active', 'done');
+    }
+  });
+}
+
+function agentClass(agentName) {
+  if (agentName.indexOf('Router') !== -1) return 'agent-Router';
+  if (agentName.indexOf('Billing') !== -1) return 'agent-Billing';
+  if (agentName.indexOf('Technical') !== -1) return 'agent-Technical';
+  if (agentName.indexOf('Account') !== -1) return 'agent-Account';
+  if (agentName.indexOf('General') !== -1) return 'agent-General';
+  if (agentName.indexOf('Summarizer') !== -1) return 'agent-Summarizer';
+  return '';
+}
+
+async function submitTicket() {
+  const message = ticketInput.value.trim();
+  if (!message) return;
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Processing...';
+  result.innerHTML = '<div class="loading">Routing ticket through agent graph...</div>';
+  resetPipeline();
+  setStage('router');
+
+  try {
+    const resp = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: message })
+    });
+
+    if (!resp.ok) throw new Error('Request failed: ' + resp.status);
+    const data = await resp.json();
+
+    await new Promise(function(r) { setTimeout(r, 300); });
+    setStage('specialist');
+    await new Promise(function(r) { setTimeout(r, 400); });
+    setStage('summarizer');
+    await new Promise(function(r) { setTimeout(r, 300); });
+    setStage('resolved');
+    stages.forEach(function(s) { s.classList.add('done'); s.classList.remove('active'); });
+
+    renderResult(data);
+  } catch (err) {
+    result.innerHTML = '<div class="empty-state">Error: ' + err.message + '</div>';
+    resetPipeline();
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit ticket';
+  }
+}
+
+function renderResult(data) {
+  let traceHtml = '';
+  data.trace.forEach(function(event, i) {
+    const cls = agentClass(event.agent);
+    traceHtml += '<div class="trace-row" style="animation-delay: ' + (i * 0.12) + 's">' +
+      '<div class="trace-agent ' + cls + '">' + event.agent + '</div>' +
+      '<div class="trace-action">' + event.action + '</div>' +
+      '<div class="trace-detail">' + event.detail + '</div>' +
+      '</div>';
+  });
+
+  result.innerHTML =
+    '<div class="trace-panel">' +
+      '<div class="trace-header">Agent trace &mdash; ticket ' + data.ticket_id + '</div>' +
+      traceHtml +
+    '</div>' +
+    '<div class="resolution">' +
+      '<div class="resolution-header">' +
+        '<div class="resolution-title">Resolution</div>' +
+        '<div class="category-badge cat-' + data.category + '">' + data.category + '</div>' +
+      '</div>' +
+      '<div class="resolution-text">' + data.response + '</div>' +
+      '<div class="summary-line">// ' + data.summary + '</div>' +
+    '</div>';
+}
+
+submitBtn.addEventListener('click', submitTicket);
+ticketInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && e.metaKey) submitTicket();
+});
+</script>
+</body>
+</html>
